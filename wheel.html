@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>转一下 · 本地试玩</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: #f7f4ed; color: #252435; font: 16px system-ui, sans-serif; }
+    main { width: min(100% - 32px, 440px); margin: 24px auto 48px; }
+    h1 { margin: 0 0 10px; font-size: clamp(48px, 10vw, 70px); letter-spacing: -.08em; }
+    h2 { margin: 14px 0 20px; font-size: 33px; }
+    button, input { font: inherit; }
+    button { cursor: pointer; color: inherit; }
+    button:disabled, input:disabled { cursor: default; opacity: .55; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #7156bc; outline-offset: 2px; }
+    .hero { text-align: center; padding: 30px 16px 28px; background: #ebe4ff; border: 2px solid #252435; border-radius: 28px; margin-bottom: 18px; }
+    .hero p { margin: 0 0 25px; }
+    .entry { display: block; text-align: left; margin: 12px 0; width: 100%; padding: 17px 22px; border: 1px solid #252435; border-radius: 16px; background: #bdacf6; font-size: 22px; font-weight: 750; }
+    .entry + .entry, #result { background: #c4e8d1; }
+    .entry small { display: block; margin-top: 5px; font-size: 14px; font-weight: 400; }
+    .wheel-shell { width: min(80%, 320px); aspect-ratio: 1; position: relative; margin: 0 auto 18px; }
+    .decor { width: 168px; margin-bottom: 0; }
+    .disc { width: 100%; height: 100%; border: 4px solid #252435; border-radius: 50%; background: #ebe4ff; }
+    .decor .disc { background: conic-gradient(#ffc985 25%, #a7dabc 0 50%, #ffab9e 0 75%, #bdacf6 0); box-shadow: 5px 6px #252435; transform: rotate(-22deg); }
+    .hub, .pointer { position: absolute; left: 50%; transform: translateX(-50%); }
+    .hub { top: 50%; transform: translate(-50%, -50%); width: 24px; height: 24px; border: 3px solid #252435; border-radius: 50%; background: #f7f4ed; }
+    .pointer { z-index: 1; top: -7px; border: 12px solid transparent; border-top: 23px solid #252435; }
+    .primary, .secondary { border: 0; border-radius: 12px; padding: 14px; width: 100%; background: #252435; color: white; font-weight: 700; margin: 10px 0; }
+    .secondary { background: #eee5fa; color: #433961; }
+    .back { border: 0; background: transparent; padding: 8px 0; color: #57456e; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 12px; }
+    .chips button { border: 0; border-radius: 28px; padding: 9px 12px; background: #ede6f4; }
+    .chips button[aria-pressed=true] { background: #433961; color: white; }
+    .panel { background: #fffefa; border: 1px solid #e9e0f3; border-radius: 18px; padding: 16px; margin: 12px 0; }
+    .panel h3 { margin: 0 0 12px; }
+    .idea { display: flex; align-items: center; gap: 10px; background: #f2ebfb; padding: 12px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+    .row { display: grid; grid-template-columns: 12px minmax(0, 1fr) 61px 55px 30px; gap: 6px; align-items: center; margin: 9px 0; }
+    .row.equal { grid-template-columns: 12px minmax(0, 1fr) 55px 30px; }
+    .row input { width: 100%; min-width: 0; border: 1px solid #e8deee; border-radius: 8px; background: #f9f6fb; color: inherit; padding: 8px 6px; }
+    .row button { border: 0; border-radius: 8px; background: #f3ebfa; height: 35px; }
+    .swatch { border-radius: 50%; width: 10px; height: 10px; background: #e7dff9; }
+    .pct { text-align: right; font-size: 12px; }
+    .message { color: #8b2b40; font-size: 14px; min-height: 20px; }
+    #result { padding: 10px 15px; border-radius: 10px; text-align: center; font-weight: 750; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <div class="hero">
+      <h1>转一下</h1><p>吃什么、去哪儿、先做哪件事？</p>
+      <div class="wheel-shell decor" aria-hidden="true"><div class="pointer"></div><div class="disc"></div><div class="hub"></div></div>
+    </div>
+    <button id="edit" class="entry">我有选项<small>输入选项，直接开转</small></button>
+    <button id="inspire" class="entry">我没想法<small>先找点灵感，再交给转盘</small></button>
+  </section>
+  <section id="ideas" hidden>
+    <button class="back">返回首页</button><h2>给我点灵感</h2>
+    <div id="themes" class="chips" aria-label="主题"></div>
+    <div id="filters" class="chips" aria-label="筛选条件"></div>
+    <div class="panel"><div id="suggestions"></div><button id="refresh" class="secondary">换一批</button></div>
+    <p class="message" id="idea-message" role="status"></p>
+    <button id="use" class="primary">用所选点子新建转盘</button>
+  </section>
+  <section id="wheel" hidden>
+    <button class="back">返回首页</button><h2>我的转盘</h2>
+    <div class="wheel-shell"><div class="pointer"></div><canvas id="disc" class="disc" width="640" height="640" aria-hidden="true"></canvas><div class="hub"></div></div>
+    <div id="result" role="status" hidden></div><button id="spin" class="primary">开始转动</button>
+    <div class="panel">
+      <h3>编辑选项</h3>
+      <div id="modes" class="chips"><button data-mode="equal">等概率</button><button data-mode="weighted">按权重</button></div>
+      <div id="options"></div>
+      <p id="wheel-message" class="message" role="status"></p>
+      <button id="add" class="secondary">＋ 添加选项</button>
+    </div>
+  </section>
+</main>
+<script>
+const sharedIdeas = (() => {
+const module = { exports: {} };
+const themes = [
+  { title: '吃什么', pool: [
+    ['番茄鸡蛋面', '在家'], ['煎饺配蘸汁', '在家'], ['咖喱饭', '在家'], ['葱油拌面', '在家'], ['土豆鸡蛋饼', '在家'],
+    ['砂锅米线', '出门'], ['广式烧腊饭', '出门'], ['豆花配小吃', '出门'], ['找家店吃包子', '出门'], ['试试没吃过的盖饭', '出门']
+  ] },
+  { title: '去哪儿', pool: [
+    ['去书店挑一本书', '室内'], ['找一场免费展览', '室内'], ['去图书馆坐一小时', '室内'], ['去逛花市', '室内'], ['去二手书店淘书', '室内'],
+    ['在公园散步', '户外'], ['沿河走一段路', '户外'], ['逛没走过的街区', '户外'], ['找个地方看日落', '户外'], ['去附近的集市逛逛', '户外']
+  ] },
+  { title: '空闲做什么', pool: [
+    ['做一张周末歌单', '放松'], ['读十页闲书', '放松'], ['泡杯茶坐一会儿', '放松'], ['听一期短播客', '放松'], ['给朋友发一句问候', '放松'],
+    ['画一张速写', '动手'], ['拍三张同色系照片', '动手'], ['整理一个抽屉', '动手'], ['试做一道简单甜点', '动手'], ['给桌面换个布局', '动手']
+  ] }
+];
+
+function sample(pool, previous) {
+  const choices = pool.map(item => item[0]);
+  const fresh = choices.filter(name => !previous.includes(name));
+  // 优先选上一批没有出现的点子，不重复填充同一批。
+  function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+  return shuffle(fresh).concat(shuffle(choices.filter(name => previous.includes(name)))).slice(0, 3);
+}
+
+module.exports = { themes, sample };
+
+return module.exports;
+})();
+const sharedWheel = (() => {
+const module = { exports: {} };
+// 权重模式和等概率模式共用同一份扇区数据。
+const colors = ['#bdacf6', '#ffc985', '#a7dabc', '#ffab9e', '#a6c9ff', '#ffdf79', '#e8aedf', '#8fe1dd', '#f7b1c5', '#cddc86', '#b9bcf5', '#ffb17a'];
+
+function segments(options, weighted) {
+  if (options.length < 2 || options.length > 12) throw Error('请保留 2—12 个选项');
+  const names = options.map(option => option.name.trim());
+  if (names.some(name => !name)) throw Error('请填写每个选项的名称');
+  if (new Set(names).size !== names.length) throw Error('请给重复的选项换个名字');
+  const weights = options.map(option => weighted ? Number(option.weight) : 1);
+  if (weights.some(weight => !Number.isFinite(weight) || weight < 0.1 || weight > 999)) {
+    throw Error('请输入 0.1—999 之间的权重');
+  }
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let cumulative = 0;
+  return weights.map((weight, index) => {
+    const start = cumulative / total * 360;
+    cumulative += weight;
+    return { name: names[index], start, end: cumulative / total * 360,
+      percent: (weight / total * 100).toFixed(2), color: colors[index] };
+  });
+}
+
+function pick(slices, random = Math.random()) {
+  return slices.find(slice => random * 360 < slice.end) || slices[slices.length - 1];
+}
+
+// 指针固定在正上方，让中奖扇区的中心旋转到指针处。
+function targetRotation(previous, slice) {
+  const center = (slice.start + slice.end) / 2;
+  const shift = ((360 - center - previous % 360) % 360 + 360) % 360;
+  return previous + 360 * 5 + shift;
+}
+
+module.exports = { segments, pick, targetRotation };
+
+return module.exports;
+})();
+'use strict';
+
+const { themes, sample } = sharedIdeas;
+const { segments, pick, targetRotation } = sharedWheel;
+const $ = id => document.getElementById(id);
+const controls = [...document.querySelectorAll('#modes button')];
+const canvas = $('disc');
+const blank = () => ({ name: '', weight: '1' });
+const key = 'choice-wheel-web-preview-v1';
+let options = [blank(), blank()];
+let weighted = false;
+let slices = [];
+let rotation = 0;
+let busy = false;
+let theme = 0;
+let tag = '不限';
+let ideas = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(key));
+  if (Array.isArray(saved?.options) && saved.options.length >= 2 && saved.options.length <= 12 &&
+      saved.options.every(option => typeof option?.name === 'string' && typeof option.weight === 'string')) {
+    options = saved.options;
+    weighted = saved.weighted === true;
+  }
+} catch (_) {}
+
+function show(id) {
+  for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== id;
+  window.scrollTo(0, 0);
+}
+
+function chips(parent, values, active, onClick) {
+  parent.replaceChildren();
+  for (const [index, label] of values.entries()) {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.setAttribute('aria-pressed', index === active);
+    button.onclick = () => onClick(index);
+    parent.append(button);
+  }
+}
+
+function refreshIdeas() {
+  const pool = themes[theme].pool.filter(item => tag === '不限' || item[1] === tag);
+  ideas = sample(pool, ideas);
+  $('idea-message').textContent = '';
+  $('suggestions').replaceChildren();
+  for (const name of ideas) {
+    const label = document.createElement('label');
+    label.className = 'idea';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = name;
+    input.checked = true;
+    label.append(input, document.createTextNode(name));
+    $('suggestions').append(label);
+  }
+}
+
+function renderIdeas() {
+  chips($('themes'), themes.map(item => item.title), theme, index => {
+    theme = index;
+    tag = '不限';
+    ideas = [];
+    renderIdeas();
+  });
+  const tags = ['不限', ...new Set(themes[theme].pool.map(item => item[1]))];
+  chips($('filters'), tags, tags.indexOf(tag), index => {
+    tag = tags[index];
+    ideas = [];
+    renderIdeas();
+  });
+  refreshIdeas();
+}
+
+function draw() {
+  const ctx = canvas.getContext('2d');
+  const radius = canvas.width / 2;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(radius, radius);
+  for (const slice of slices) {
+    const start = (slice.start - 90) * Math.PI / 180;
+    const end = (slice.end - 90) * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, radius, start, end);
+    ctx.closePath();
+    ctx.fillStyle = slice.color;
+    ctx.fill();
+    if (slice.end - slice.start < 14) continue;
+    ctx.save();
+    ctx.rotate((start + end) / 2);
+    ctx.fillStyle = '#252435';
+    ctx.font = 'bold 33px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const letters = Array.from(slice.name);
+    ctx.fillText(letters.length > 6 ? letters.slice(0, 5).join('') + '…' : slice.name, radius - 18, 0, radius * .62);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function updateWheel() {
+  slices = [];
+  $('wheel-message').textContent = '';
+  try { slices = segments(options, weighted); }
+  catch (error) { $('wheel-message').textContent = error.message; }
+  try { localStorage.setItem(key, JSON.stringify({ options, weighted })); }
+  catch (_) {}
+  $('result').hidden = true;
+  $('spin').textContent = '开始转动';
+  $('spin').disabled = !slices.length;
+  [...$('options').children].forEach((row, index) => {
+    const slice = slices[index];
+    row.querySelector('.swatch').style.background = slice?.color || '#e7dff9';
+    row.querySelector('.pct').textContent = slice ? slice.percent + '%' : '';
+  });
+  draw();
+}
+
+function renderOptions() {
+  $('options').replaceChildren();
+  for (const [index, option] of options.entries()) {
+    const row = document.createElement('div');
+    row.className = weighted ? 'row' : 'row equal';
+    for (const [tagName, className] of [['span', 'swatch'], ['input', 'name'], ['input', 'weight'], ['span', 'pct'], ['button', 'remove']]) {
+      if (className === 'weight' && !weighted) continue;
+      const el = document.createElement(tagName);
+      el.className = className;
+      if (tagName === 'input') {
+        const name = className === 'name' ? '选项 ' + (index + 1) : '权重 ' + (index + 1);
+        el.placeholder = name;
+        el.setAttribute('aria-label', name);
+        el.value = option[className];
+        el.maxLength = className === 'name' ? 18 : 7;
+        if (className === 'weight') el.inputMode = 'decimal';
+        el.oninput = () => { option[className] = el.value; updateWheel(); };
+      } else if (tagName === 'button') {
+        el.textContent = '×';
+        el.setAttribute('aria-label', '删除选项 ' + (index + 1));
+        el.disabled = options.length <= 2;
+        el.onclick = () => { options.splice(index, 1); renderOptions(); };
+      }
+      row.append(el);
+    }
+    $('options').append(row);
+  }
+  controls.forEach(button => button.setAttribute('aria-pressed', weighted === (button.dataset.mode === 'weighted')));
+  $('add').disabled = options.length >= 12;
+  updateWheel();
+}
+
+function openWheel() {
+  rotation = 0;
+  canvas.style.transition = 'none';
+  canvas.style.transform = 'rotate(0deg)';
+  renderOptions();
+  show('wheel');
+}
+
+$('edit').onclick = openWheel;
+$('inspire').onclick = () => { renderIdeas(); show('ideas'); };
+document.querySelectorAll('.back').forEach(button => { button.onclick = () => { if (!busy) show('home'); }; });
+$('refresh').onclick = refreshIdeas;
+$('add').onclick = () => { if (!busy && options.length < 12) { options.push(blank()); renderOptions(); } };
+controls.forEach(button => { button.onclick = () => { weighted = button.dataset.mode === 'weighted'; renderOptions(); }; });
+$('use').onclick = () => {
+  const selected = [...$('suggestions').querySelectorAll('input:checked')];
+  if (selected.length < 2) { $('idea-message').textContent = '请至少选两个点子'; return; }
+  options = selected.map(input => ({ name: input.value, weight: '1' }));
+  weighted = false;
+  openWheel();
+};
+
+$('spin').onclick = () => {
+  if (busy || !slices.length) return;
+  busy = true;
+  const chosen = pick(slices);
+  const currentlyEnabled = [...$('wheel').querySelectorAll('button:enabled, input:enabled')];
+  currentlyEnabled.forEach(control => { control.disabled = true; });
+  $('result').hidden = true;
+  $('spin').textContent = '正在转动…';
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2800;
+  rotation = targetRotation(rotation, chosen);
+  canvas.style.transition = 'transform ' + duration + 'ms cubic-bezier(.15,.65,.22,1)';
+  canvas.style.transform = 'rotate(' + rotation + 'deg)';
+  setTimeout(() => {
+    busy = false;
+    currentlyEnabled.forEach(control => { control.disabled = false; });
+    $('result').textContent = '选中了 · ' + chosen.name;
+    $('result').hidden = false;
+    $('spin').textContent = '再转一次';
+  }, duration);
+};
+
+</script>
+</body>
+</html>
