@@ -80,11 +80,20 @@
 <script>
 const sharedIdeas = (() => {
 const module = { exports: {} };
+const foodGroups = {
+  '在家快手': ['番茄鸡蛋面', '煎饺配蘸汁', '咖喱鸡肉饭', '葱油拌面', '土豆鸡蛋饼', '午餐肉蛋炒饭', '青椒肉丝饭', '蒜香虾仁意面', '韩式泡菜炒饭', '煎豆腐盖饭', '肥牛乌冬面', '香菇鸡肉焖饭', '葱花火腿煎蛋', '鸡丝凉面', '酸汤肥牛米线'],
+  '省钱管饱': ['卤肉饭加蛋', '大份兰州牛肉面', '韭菜鸡蛋水饺', '沙县拌面配扁肉', '土豆丝卷饼', '肉夹馍配小米粥', '菜肉馄饨', '鸡蛋灌饼', '自选食堂一荤一素', '酸辣粉配豆皮', '河南烩面', '牛肉粉丝汤配烧饼', '武汉热干面', '鱼香肉丝盖饭', '红烧茄子盖浇饭'],
+  '外卖便当': ['广式烧腊饭', '照烧鸡腿便当', '黑椒牛柳饭', '海南鸡饭', '椒麻鸡拌饭', '台式鸡排饭', '牛肉咖喱乌冬', '韩式石锅拌饭', '盐焗鸡腿饭', '日式亲子丼', '糖醋里脊套餐', '番茄牛腩饭', '黄焖鸡米饭', '虾仁滑蛋盖饭', '黑椒鸡肉卷'],
+  '清淡蔬食': ['菌菇豆腐汤配米饭', '清蒸鲈鱼配青菜', '蒸南瓜配水煮蛋', '鲜虾粥', '凉拌荞麦面', '鸡胸肉蔬菜碗', '紫菜蛋花汤配饭团', '白灼虾配西兰花', '山药小米粥', '素春卷配豆浆', '番茄菌菇粉丝汤', '烤红薯配无糖酸奶', '冬瓜排骨汤配米饭', '翡翠虾仁蒸蛋', '凉拌海带豆腐碗'],
+  '重口解馋': ['重庆小面', '川味麻婆豆腐饭', '柳州螺蛳粉', '韩式辣炒年糕', '辣子鸡配米饭', '酸菜鱼', '干锅花菜', '新疆炒米粉', '香辣炸鸡', '麻酱肥牛麻辣烫', '铁板孜然鱿鱼', '夫妻肺片配担担面', '辣卤鸭货', '香辣牛蛙', '贵州酸汤粉'],
+  '早午餐': ['豆花配小吃', '鲜肉包配豆浆', '贝果夹鸡蛋芝士', '广式早茶虾饺', '法式吐司配香蕉', '鸡肉恰巴塔', '皮蛋瘦肉粥配油条', '紫米饭团配热牛奶', '番茄芝士欧姆蛋', '小笼包配醋', '鸡蛋肠粉', '三文鱼奶酪三明治', '牛油果炒蛋吐司', '燕麦碗配水果', '茶叶蛋配饭卷'],
+  '夜宵小吃': ['砂锅米线', '烤冷面加蛋', '烤苕皮', '鸡翅包饭', '铁板年糕', '关东煮', '章鱼小丸子', '梅干菜烧饼', '锅贴配酸梅汤', '盐酥鸡配杏鲍菇', '牛肉串配烤馒头', '鸡汤小馄饨', '芋圆烧仙草', '红豆酒酿圆子', '冰粉配糍粑'],
+  '朋友聚餐': ['重庆牛油火锅', '潮汕牛肉火锅', '韩式烤肉', '新疆大盘鸡', '铁锅炖大鹅', '云南汽锅鸡', '东北烧烤', '广式啫啫煲', '潮汕砂锅粥', '港式打边炉', '石锅鱼', '手抓羊肉', '泰式冬阴功锅', '椰子鸡', '窑烤披萨配沙拉']
+};
+
 const themes = [
-  { title: '吃什么', pool: [
-    ['番茄鸡蛋面', '在家'], ['煎饺配蘸汁', '在家'], ['咖喱饭', '在家'], ['葱油拌面', '在家'], ['土豆鸡蛋饼', '在家'],
-    ['砂锅米线', '出门'], ['广式烧腊饭', '出门'], ['豆花配小吃', '出门'], ['找家店吃包子', '出门'], ['试试没吃过的盖饭', '出门']
-  ] },
+  { title: '吃什么', pool: Object.keys(foodGroups).reduce((pool, tag) =>
+    pool.concat(foodGroups[tag].map(name => [name, tag])), []) },
   { title: '去哪儿', pool: [
     ['去书店挑一本书', '室内'], ['找一场免费展览', '室内'], ['去图书馆坐一小时', '室内'], ['去逛花市', '室内'], ['去二手书店淘书', '室内'],
     ['在公园散步', '户外'], ['沿河走一段路', '户外'], ['逛没走过的街区', '户外'], ['找个地方看日落', '户外'], ['去附近的集市逛逛', '户外']
@@ -109,7 +118,21 @@ function sample(pool, previous) {
   return shuffle(fresh).concat(shuffle(choices.filter(name => previous.includes(name)))).slice(0, 3);
 }
 
-module.exports = { themes, sample };
+// 一轮抽完前优先展示还没出现过的点子，跨轮时补足三条且避免同批重复。
+function nextBatch(pool, seen) {
+  const fresh = pool.filter(([name]) => !seen.includes(name));
+  if (fresh.length >= 3) {
+    const names = sample(fresh, []);
+    return { names, seen: seen.concat(names) };
+  }
+  const names = fresh.map(item => item[0]);
+  const previousBatch = seen.slice(-3);
+  const extra = sample(pool.filter(([name]) => !names.includes(name)), previousBatch)
+    .slice(0, 3 - names.length);
+  return { names: names.concat(extra), seen: extra };
+}
+
+module.exports = { themes, nextBatch };
 
 return module.exports;
 })();
@@ -154,7 +177,7 @@ return module.exports;
 })();
 'use strict';
 
-const { themes, sample } = sharedIdeas;
+const { themes, nextBatch } = sharedIdeas;
 const { segments, pick, targetRotation } = sharedWheel;
 const $ = id => document.getElementById(id);
 const controls = [...document.querySelectorAll('#modes button')];
@@ -168,7 +191,7 @@ let rotation = 0;
 let busy = false;
 let theme = 0;
 let tag = '不限';
-let ideas = [];
+let seenIdeas = [];
 try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (Array.isArray(saved?.options) && saved.options.length >= 2 && saved.options.length <= 12 &&
@@ -196,10 +219,11 @@ function chips(parent, values, active, onClick) {
 
 function refreshIdeas() {
   const pool = themes[theme].pool.filter(item => tag === '不限' || item[1] === tag);
-  ideas = sample(pool, ideas);
+  const batch = nextBatch(pool, seenIdeas);
+  seenIdeas = batch.seen;
   $('idea-message').textContent = '';
   $('suggestions').replaceChildren();
-  for (const name of ideas) {
+  for (const name of batch.names) {
     const label = document.createElement('label');
     label.className = 'idea';
     const input = document.createElement('input');
@@ -215,13 +239,13 @@ function renderIdeas() {
   chips($('themes'), themes.map(item => item.title), theme, index => {
     theme = index;
     tag = '不限';
-    ideas = [];
+    seenIdeas = [];
     renderIdeas();
   });
   const tags = ['不限', ...new Set(themes[theme].pool.map(item => item[1]))];
   chips($('filters'), tags, tags.indexOf(tag), index => {
     tag = tags[index];
-    ideas = [];
+    seenIdeas = [];
     renderIdeas();
   });
   refreshIdeas();
